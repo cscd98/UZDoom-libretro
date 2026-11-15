@@ -758,6 +758,16 @@ BoolInt CPU_IsSupported_SHA2(void) { return APPLE_CRYPTO_SUPPORT_VAL; }
 BoolInt CPU_IsSupported_AES (void) { return APPLE_CRYPTO_SUPPORT_VAL; }
 
 
+#elif defined(__LIBRETRO__) && defined(__SWITCH2__)
+
+  #define MY_HWCAP_CHECK_FUNC(name) \
+  BoolInt CPU_IsSupported_ ## name() { return 0; }
+  MY_HWCAP_CHECK_FUNC(NEON)
+  MY_HWCAP_CHECK_FUNC(CRC32)
+  MY_HWCAP_CHECK_FUNC(SHA1)
+  MY_HWCAP_CHECK_FUNC(SHA2)
+  MY_HWCAP_CHECK_FUNC(AES)
+
 #else // __APPLE__
 
 #include <sys/auxv.h>

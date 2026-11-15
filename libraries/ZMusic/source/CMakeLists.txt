@@ -243,8 +243,3 @@ source_group("Sound Decoding" REGULAR_EXPRESSION "^${CMAKE_CURRENT_SOURCE_DIR}/d
 source_group("Stream Sources" REGULAR_EXPRESSION "^${CMAKE_CURRENT_SOURCE_DIR}/streamsources/.+")
 source_group("Third Party" REGULAR_EXPRESSION "^${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/.+")
 source_group("Public Interface" REGULAR_EXPRESSION "^${CMAKE_CURRENT_SOURCE_DIR}/../include/.+")
-
-if(ENABLE_LIBRETRO)
-	target_compile_definitions(zmusic PRIVATE __LIBRETRO__)
-	target_compile_definitions(zmusiclite PRIVATE __LIBRETRO__)
-endif()

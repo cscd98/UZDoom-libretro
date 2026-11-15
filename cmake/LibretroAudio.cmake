@@ -85,6 +85,27 @@ function(libretro_build_audio)
         file(WRITE "${mpg123_cmake}" "${mpg123_cmake_patched}")
     endif()
 
+    if(NINTENDO_SWITCH2)
+        set(mpg123_cpuflags_arm "${libretro_mpg123_SOURCE_DIR}/src/libmpg123/getcpuflags_arm.c")
+        file(READ "${mpg123_cpuflags_arm}" mpg123_cpuflags_arm_original)
+        if(NOT mpg123_cpuflags_arm_original MATCHES "__SWITCH2__")
+            file(WRITE "${mpg123_cpuflags_arm}"
+"#if defined(__LIBRETRO__) && defined(__SWITCH2__)
+#include \"mpg123lib_intern.h\"
+#include \"getcpuflags.h\"
+
+unsigned int INT123_getcpuflags(struct cpuflags* cf)
+{
+\tcf->has_neon = 1;
+\treturn 0;
+}
+#else
+${mpg123_cpuflags_arm_original}
+#endif
+")
+        endif()
+    endif()
+
     add_subdirectory("${libretro_mpg123_SOURCE_DIR}/ports/cmake" "${libretro_mpg123_BINARY_DIR}")
 
     # This mpg123 release exports the generated-header directory only.

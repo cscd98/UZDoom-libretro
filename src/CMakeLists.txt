@@ -107,7 +107,7 @@ else()
 endif()
 
 if( NOT NO_OPENAL )
-    if(ENABLE_LIBRETRO AND (WIN32 OR ANDROID OR CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS)$"))
+    if(ENABLE_LIBRETRO AND (WIN32 OR ANDROID OR NINTENDO_SWITCH2 OR CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS)$"))
         list(APPEND PROJECT_LIBRARIES OpenAL::OpenAL)
     elseif ( "vcpkg-openal-soft" IN_LIST VCPKG_MANIFEST_FEATURES )
 		# Statically link to OpenAL from vcpkg
@@ -1337,13 +1337,12 @@ if(ENABLE_LIBRETRO)
 	set_source_files_properties("${retro_embedded_assembly}" PROPERTIES
 		OBJECT_DEPENDS "${ZDOOM_OUTPUT_DIR}/uzdoom.pk3;${ZDOOM_OUTPUT_DIR}/game_support.pk3")
 	target_sources(zdoom PRIVATE "${retro_embedded_assembly}")
-    if(ANDROID OR APPLE)
+    if(ANDROID OR APPLE OR NINTENDO_SWITCH2)
         target_sources(zdoom PRIVATE common/platform/libretro/retro_context_aarch64.S)
     endif()
     if(ANDROID)
         target_link_options(zdoom PRIVATE "-Wl,-z,max-page-size=16384")
     endif()
-	target_compile_definitions(zdoom PRIVATE __LIBRETRO__)
 	target_include_directories(zdoom PRIVATE "${PROJECT_SOURCE_DIR}/libraries/libretro-common/include")
     if(WIN32)
         target_link_libraries(zdoom bcrypt ws2_32 winmm shlwapi psapi)
@@ -1368,6 +1367,11 @@ if(ENABLE_LIBRETRO)
 		set_source_files_properties(
 			common/platform/libretro/retro_core.cpp
 			PROPERTIES COMPILE_DEFINITIONS "_XOPEN_SOURCE=700;_DARWIN_C_SOURCE"
+		)
+	endif()
+	if(NINTENDO_SWITCH2)
+		target_compile_definitions(absl_strerror PRIVATE
+			_POSIX_C_SOURCE=200112L
 		)
 	endif()
 else()
@@ -1491,8 +1495,34 @@ include_directories(
 
 set_target_properties( zdoom PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${ZDOOM_OUTPUT_DIR} )
 if(ENABLE_LIBRETRO)
-	set_target_properties(zdoom PROPERTIES PREFIX "" OUTPUT_NAME "uzdoom_libretro"
-		LIBRARY_OUTPUT_DIRECTORY "${ZDOOM_OUTPUT_DIR}")
+	set_target_properties(zdoom PROPERTIES
+		PREFIX ""
+		OUTPUT_NAME "uzdoom_libretro${LIBRETRO_SUFFIX}"
+		LIBRARY_OUTPUT_DIRECTORY "${ZDOOM_OUTPUT_DIR}"
+	)
+
+	if(NINTENDO_SWITCH2)
+		set_target_properties(zdoom PROPERTIES
+			SUFFIX ".elf"
+			NO_SONAME TRUE
+		)
+
+		target_link_options(zdoom PRIVATE
+			"-Wl,-soname,uzdoom_libretro${LIBRETRO_SUFFIX}.nro"
+		)
+
+		ounce_create_library_nro(
+			zdoom
+			OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/nro"
+		)
+
+		add_custom_command(TARGET zdoom POST_BUILD
+			COMMAND "${CMAKE_COMMAND}" -E rename
+			"${CMAKE_BINARY_DIR}/nro/uzdoom_libretro${LIBRETRO_SUFFIX}.elf"
+			"${CMAKE_BINARY_DIR}/nro/uzdoom_libretro${LIBRETRO_SUFFIX}.nro"
+			VERBATIM
+		)
+	endif(NINTENDO_SWITCH2)
 else()
 	set_target_properties( zdoom PROPERTIES OUTPUT_NAME ${ZDOOM_EXE_NAME} )
 endif()
