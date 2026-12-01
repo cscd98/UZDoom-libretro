@@ -14,10 +14,16 @@
 #include <unistd.h>
 #if defined(__ANDROID__) && __ANDROID_API__ < 28
 #include <sys/syscall.h>
+#elif defined(__SWITCH2__)
+extern "C" {
+#include <switch/kernel/random.h>
+}
 #elif !defined(__APPLE__) && !defined(__WEBOS__)
 #include <sys/random.h>
 #endif
+#ifndef __SWITCH2__
 #include <sys/utsname.h>
+#endif
 #endif
 #include <chrono>
 #include <cstdlib>
@@ -36,6 +42,8 @@ FString I_DetectOS()
 {
 #ifdef _WIN32
     sys_ostype = "Windows (libretro)";
+#elif defined(__SWITCH2__)
+    sys_ostype = "Nintendo Switch 2 (libretro)";
 #else
     utsname info{};
     if (uname(&info) == 0) sys_ostype.Format("%s %s on %s", info.sysname, info.release, info.machine);
@@ -142,6 +150,8 @@ unsigned I_MakeRNGSeed()
     return arc4random();
 #elif defined(__WEBOS__)
     return I_MakeRNGSeedWebOS32();
+#elif defined(__SWITCH2__)
+    return static_cast<unsigned>(randomGet64());
 #elif defined(__ANDROID__) && __ANDROID_API__ < 28
     if (syscall(SYS_getrandom, &seed, sizeof(seed), 0) == sizeof(seed))
         return seed;

@@ -55,8 +55,14 @@ void I_DebugPrintf(const char *fmt,...)
 	}
 }
 #else
+#ifdef __LIBRETRO__
+void I_PrintStr(const char *cp);
+#endif
 void I_DebugPrint(const char *cp)
 {
+#ifdef __LIBRETRO__
+	I_PrintStr(cp);
+#endif
 }
 
 void I_DebugPrintf(const char *fmt,...)

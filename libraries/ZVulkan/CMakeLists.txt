@@ -234,7 +234,3 @@ if(BUILD_EXAMPLE)
 	  set_property(TARGET zvulkan_example PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
   endif()
 endif()
-
-if(ENABLE_LIBRETRO)
-    target_compile_definitions(zvulkan PRIVATE __LIBRETRO__)
-endif()

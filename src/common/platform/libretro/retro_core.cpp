@@ -26,6 +26,9 @@
 #include <string>
 #include <vector>
 #include <memory>
+#ifdef __SWITCH2__
+#include <unwind.h>
+#endif
 
 int GameMain();
 void LibretroUnloadSndFile();
@@ -101,7 +104,7 @@ void EngineEntry()
     }
 
     finished = true;
-#if defined(__ANDROID__) || defined(_WIN32) || (defined(__APPLE__) && defined(__aarch64__))
+#if defined(__ANDROID__) || defined(_WIN32) || (defined(__APPLE__) && defined(__aarch64__)) || defined(__SWITCH2__)
     SwitchContext(&engineContext, &frontendContext);
     std::abort();
 #endif
@@ -309,6 +312,10 @@ void retro_init()
     if (Environment(RETRO_ENVIRONMENT_GET_LOG_INTERFACE, &logging))
         logger = logging.log;
 
+#ifdef __SWITCH2__
+    // routine aborts in _Unwind_SetGR during C++ throws.
+    _Unwind_Backtrace([](struct _Unwind_Context *, void *) { return _URC_END_OF_STACK; }, nullptr);
+#endif
     InitVFS(Environment);
     InitAudio();
 }
@@ -361,7 +368,7 @@ bool retro_load_game(const retro_game_info *info)
     }
 
     saveDirectory = directory;
-#if defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE)
+#if defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE) || defined(__SWITCH2__)
     retro_hw_context_type preferred = RETRO_HW_CONTEXT_OPENGLES2;
 #else
     retro_hw_context_type preferred = RETRO_HW_CONTEXT_OPENGL_CORE;
@@ -370,7 +377,7 @@ bool retro_load_game(const retro_game_info *info)
     GLES = preferred == RETRO_HW_CONTEXT_OPENGLES2 || preferred == RETRO_HW_CONTEXT_OPENGLES3
         || preferred == RETRO_HW_CONTEXT_OPENGLES_VERSION;
     UseVulkan = preferred == RETRO_HW_CONTEXT_VULKAN;
-#if defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE)
+#if defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE) || defined(__SWITCH2__)
     if (preferred == RETRO_HW_CONTEXT_OPENGL || preferred == RETRO_HW_CONTEXT_OPENGL_CORE)
     {
         GLES = true;

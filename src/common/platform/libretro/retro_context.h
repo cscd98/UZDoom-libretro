@@ -50,7 +50,7 @@ inline void DestroyContext(RetroContext &context, RetroContext &caller)
     context = {}; caller = {};
 }
 
-#elif defined(__ANDROID__) || (defined(__APPLE__) && defined(__aarch64__))
+#elif defined(__ANDROID__) || (defined(__APPLE__) && defined(__aarch64__)) || defined(__SWITCH2__)
 // AAPCS64 callee-saved integer registers, low halves of v8-v15, SP.
 struct alignas(16) RetroContext { uint64_t registers[22]{}; };
 extern "C" void SwitchContext(RetroContext *from, const RetroContext *to);

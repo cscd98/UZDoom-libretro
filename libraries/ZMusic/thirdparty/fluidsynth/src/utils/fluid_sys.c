@@ -449,7 +449,15 @@ fluid_utime(void)
 
 
 
-#if defined(_WIN32)      /* Windoze specific stuff */
+#if defined(__LIBRETRO__) && defined(__SWITCH2__)
+
+void
+fluid_thread_self_set_prio(int prio_level)
+{
+    (void)prio_level;
+}
+
+#elif defined(_WIN32)      /* Windoze specific stuff */
 
 void
 fluid_thread_self_set_prio(int prio_level)

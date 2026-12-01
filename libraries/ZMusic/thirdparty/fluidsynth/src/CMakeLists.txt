@@ -154,10 +154,7 @@ target_include_directories ( fluidsynth PRIVATE
 )
 
 
-if(ENABLE_LIBRETRO)
-   target_compile_definitions(fluidsynth PRIVATE __LIBRETRO__)
-endif()
-if(ENABLE_LIBRETRO AND (ANDROID OR APPLE))
+if(ENABLE_LIBRETRO AND (ANDROID OR APPLE OR NINTENDO_SWITCH2))
    target_include_directories(fluidsynth PRIVATE "${CMAKE_SOURCE_DIR}/src/common/platform/libretro/fluidsynth")
 elseif (NOT WIN32)
    find_package(PkgConfig REQUIRED)

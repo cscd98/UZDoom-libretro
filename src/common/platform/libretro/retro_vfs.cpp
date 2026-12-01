@@ -301,6 +301,8 @@ ssize_t CookieWrite(void *opaque, const char *data, size_t size)
 
 #ifdef __APPLE__
 using CookieOffset = fpos_t;
+#elif defined(__SWITCH2__)
+using CookieOffset = off_t;
 #else
 using CookieOffset = off64_t;
 #endif

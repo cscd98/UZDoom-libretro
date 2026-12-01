@@ -102,6 +102,27 @@ else()
 endif()
 
 set(vpx_dir "${CMAKE_BINARY_DIR}/libretro-vpx")
+
+set(vpx_runtime_cpu_detect_args)
+if(NINTENDO_SWITCH2)
+    list(APPEND vpx_runtime_cpu_detect_args --disable-runtime-cpu-detect)
+    set(vpx_thread_c "${LIBRETRO_VPX_SOURCE}/vpx_util/vpx_thread.c")
+    file(READ "${vpx_thread_c}" vpx_thread_original)
+    string(REPLACE "static int sync(" "static int vpx_sync(" vpx_thread_patched "${vpx_thread_original}")
+    string(REPLACE "ok = sync(" "ok = vpx_sync(" vpx_thread_patched "${vpx_thread_patched}")
+    string(REPLACE "init,   reset,   sync," "init,   reset,   vpx_sync," vpx_thread_patched "${vpx_thread_patched}")
+    if(NOT vpx_thread_patched STREQUAL vpx_thread_original)
+        file(WRITE "${vpx_thread_c}" "${vpx_thread_patched}")
+    endif()
+    set(vpx_sysdep_c "${LIBRETRO_VPX_SOURCE}/vp8/common/generic/systemdependent.c")
+    file(READ "${vpx_sysdep_c}" vpx_sysdep_original)
+    string(REPLACE "#if defined(_SC_NPROCESSORS_ONLN)" "#if defined(_SC_NPROCESSORS_ONLN) && !defined(__SWITCH2__)" vpx_sysdep_patched "${vpx_sysdep_original}")
+    string(REPLACE "#elif defined(_SC_NPROC_ONLN)" "#elif defined(_SC_NPROC_ONLN) && !defined(__SWITCH2__)" vpx_sysdep_patched "${vpx_sysdep_patched}")
+    if(NOT vpx_sysdep_patched STREQUAL vpx_sysdep_original)
+        file(WRITE "${vpx_sysdep_c}" "${vpx_sysdep_patched}")
+    endif()
+endif()
+
 ExternalProject_Add(libretro_vpx_build
     SOURCE_DIR "${LIBRETRO_VPX_SOURCE}"
     BINARY_DIR "${vpx_dir}"
@@ -115,6 +136,7 @@ ExternalProject_Add(libretro_vpx_build
         --disable-examples --disable-tools --disable-docs --disable-unit-tests
         --disable-vp8-encoder --disable-vp9-encoder
         --disable-shared --enable-static --enable-pic
+        ${vpx_runtime_cpu_detect_args}
     BUILD_COMMAND ${LIBRETRO_VPX_MAKE} -j${LIBRETRO_VPX_JOBS} libvpx.a
     BUILD_BYPRODUCTS "${vpx_dir}/libvpx.a"
     INSTALL_COMMAND "")
